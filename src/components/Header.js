@@ -110,7 +110,7 @@ export default function Header() {
           </a>
 
           {/* Nav Links */}
-          <nav className="hidden md:flex items-center gap-8 text-xs uppercase font-extrabold tracking-wider transition-colors duration-300 text-black">
+          <nav className={`hidden md:flex items-center gap-8 text-xs uppercase font-extrabold tracking-wider transition-colors duration-300 ${isScrolled ? "text-black" : "text-white"}`}>
             <a href="/" className={`hover:text-[#b8965a] transition-colors relative after:absolute after:bottom-[-4px] after:left-0 after:h-[2px] after:bg-[#b8965a] hover:after:w-full after:transition-all ${pathname === "/" ? "text-[#b8965a] after:w-full" : "after:w-0"}`}>Home</a>
             <a href="/about" className={`hover:text-[#b8965a] transition-colors relative after:absolute after:bottom-[-4px] after:left-0 after:h-[2px] after:bg-[#b8965a] hover:after:w-full after:transition-all ${pathname.startsWith("/about") ? "text-[#b8965a] after:w-full" : "after:w-0"}`}>About Us</a>
 
