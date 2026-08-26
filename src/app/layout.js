@@ -44,6 +44,9 @@ export async function generateMetadata() {
           description: data.seo_meta_description || "Precision Corrugation machinery.",
           images: [data.site_logo || "/logo.png"],
         },
+        verification: {
+          google: "r7nKpc_Q9Yx1hiB04pS5VXtRxJb6wNi9Xk1FAQF5X5Q",
+        },
       };
     }
   } catch (err) {
@@ -54,6 +57,9 @@ export async function generateMetadata() {
   return {
     title: "Nagpal Natraj Industries",
     description: "Precision Corrugation & Carton Box Packaging Machinery since 1952",
+    verification: {
+      google: "r7nKpc_Q9Yx1hiB04pS5VXtRxJb6wNi9Xk1FAQF5X5Q",
+    },
   };
 }
 
