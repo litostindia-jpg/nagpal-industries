@@ -127,7 +127,7 @@ export default function Header() {
               </a>
 
               {/* Mega Menu Dropdown */}
-              <div className={`absolute top-full left-1/2 -translate-x-1/2 xl:left-1/2 xl:-translate-x-1/2 lg:left-auto lg:right-[-150px] lg:translate-x-0 md:left-auto md:right-[-250px] md:translate-x-0 pt-6 transition-all duration-300 ${isDropdownOpen ? "opacity-100 visible translate-y-0" : "opacity-0 invisible translate-y-2"}`}>
+              <div className={`absolute top-full left-1/2 -translate-x-[65%] lg:-translate-x-[70%] xl:-translate-x-[60%] pt-6 transition-all duration-300 ${isDropdownOpen ? "opacity-100 visible translate-y-0" : "opacity-0 invisible translate-y-2"}`}>
                 <div className="bg-white border border-[#eaddc7]/30 shadow-[0_30px_60px_rgba(0,0,0,0.12)] rounded-3xl p-0 w-[90vw] md:w-[700px] lg:w-[900px] flex overflow-hidden relative z-50">
                   
                   {/* Left Side: Categories List */}
