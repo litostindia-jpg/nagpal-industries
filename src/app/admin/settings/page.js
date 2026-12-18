@@ -2,8 +2,31 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import SeoFieldsSection, { EMPTY_SEO_FIELDS, pickSeoFields } from "../../../components/admin/SeoFieldsSection";
+import FaqFieldsSection from "../../../components/admin/FaqFieldsSection";
 
-import { Outfit } from "next/font/google";
+const FAQ_SECTIONS = [
+  { key: "home", label: "Home Page" },
+  { key: "about", label: "About Us Section" },
+  { key: "contact_page", label: "Contact Page (/contact)" },
+  { key: "contact_section", label: "Contact Section" },
+  { key: "products_page", label: "Products Page (/products)" },
+  { key: "blogs_page", label: "Blogs Page (/blogs)" },
+];
+
+const STATIC_SEO_PAGES = [
+  { key: "home", label: "Home Page (/)" },
+  { key: "about", label: "About Page (/about)" },
+  { key: "products", label: "Products Page (/products)" },
+  { key: "blogs", label: "Blogs Page (/blogs)" },
+  { key: "catalogs", label: "Catalogs Page (/catalogs)" },
+  { key: "contact", label: "Contact Page (/contact)" },
+];
+
+const DEFAULT_ROBOTS_TXT = `User-agent: *
+Allow: /
+Disallow: /admin/
+`;
 
 function WysiwygEditor({ value, onChange }) {
   const editorRef = useRef(null);
@@ -122,6 +145,27 @@ export default function AdminSettings() {
   const [seoMetaTitle, setSeoMetaTitle] = useState("");
   const [seoMetaDescription, setSeoMetaDescription] = useState("");
   const [seoFocusKeywords, setSeoFocusKeywords] = useState("");
+  const [activeSeoPage, setActiveSeoPage] = useState("home");
+  const [pagesSeo, setPagesSeo] = useState({});
+  const [activeFaqSection, setActiveFaqSection] = useState("home");
+  const [sectionFaqs, setSectionFaqs] = useState({});
+  const [robotsTxt, setRobotsTxt] = useState(DEFAULT_ROBOTS_TXT);
+  const [googleSiteVerification, setGoogleSiteVerification] = useState("");
+
+  // Email / Hostinger SMTP state
+  const [mailHost, setMailHost] = useState("smtp.hostinger.com");
+  const [mailPort, setMailPort] = useState("465");
+  const [mailEncryption, setMailEncryption] = useState("ssl");
+  const [mailUsername, setMailUsername] = useState("");
+  const [mailPassword, setMailPassword] = useState("");
+  const [hasMailPassword, setHasMailPassword] = useState(false);
+  const [showMailPassword, setShowMailPassword] = useState(false);
+  const [mailFromAddress, setMailFromAddress] = useState("");
+  const [mailFromName, setMailFromName] = useState("Nagpal Natraj Industries");
+  const [mailToAddress, setMailToAddress] = useState("");
+  const [mailCcAddress, setMailCcAddress] = useState("");
+  const [testingMail, setTestingMail] = useState(false);
+  const [testMailResult, setTestMailResult] = useState(null);
   
   const [aboutImageFile, setAboutImageFile] = useState(null);
   const [currentAboutImagePath, setCurrentAboutImagePath] = useState("");
@@ -201,6 +245,29 @@ export default function AdminSettings() {
         setSeoMetaTitle(data.seo_meta_title || "");
         setSeoMetaDescription(data.seo_meta_description || "");
         setSeoFocusKeywords(data.seo_focus_keywords || "");
+        const loadedPagesSeo = data.pages_seo && typeof data.pages_seo === "object" ? { ...data.pages_seo } : {};
+        if (!loadedPagesSeo.home) {
+          loadedPagesSeo.home = {
+            ...EMPTY_SEO_FIELDS,
+            seo_title: data.seo_meta_title || "",
+            seo_description: data.seo_meta_description || "",
+            seo_keywords: data.seo_focus_keywords || "",
+          };
+        }
+        setPagesSeo(loadedPagesSeo);
+        setSectionFaqs(data.section_faqs && typeof data.section_faqs === "object" ? data.section_faqs : {});
+        setRobotsTxt(data.robots_txt || DEFAULT_ROBOTS_TXT);
+        setGoogleSiteVerification(data.google_site_verification || "");
+
+        setMailHost(data.mail_host || "smtp.hostinger.com");
+        setMailPort(data.mail_port || "465");
+        setMailEncryption(data.mail_encryption || "ssl");
+        setMailUsername(data.mail_username || "");
+        setHasMailPassword(Boolean(data.has_mail_password));
+        setMailFromAddress(data.mail_from_address || "");
+        setMailFromName(data.mail_from_name || "Nagpal Natraj Industries");
+        setMailToAddress(data.mail_to_address || "");
+        setMailCcAddress(data.mail_cc_address || "");
         setCompanyAddress(data.company_address || "");
         setGoogleMapIframe(data.google_map_iframe || "");
         setContactEmails(data.contact_email ? data.contact_email.split(",") : [""]);
@@ -279,9 +346,29 @@ export default function AdminSettings() {
       formData.append("whatsapp_number", whatsappNumber || "");
       formData.append("whatsapp_text", whatsappText || "");
       formData.append("whatsapp_active", whatsappActive ? "1" : "0");
-      formData.append("seo_meta_title", seoMetaTitle || "");
-      formData.append("seo_meta_description", seoMetaDescription || "");
-      formData.append("seo_focus_keywords", seoFocusKeywords || "");
+      const homeSeo = pagesSeo.home || {};
+      const syncedMetaTitle = homeSeo.seo_title || seoMetaTitle || "Nagpal Natraj Industries";
+      const syncedMetaDesc = homeSeo.seo_description || seoMetaDescription || "";
+      const syncedKeywords = homeSeo.seo_keywords || seoFocusKeywords || "";
+
+      formData.append("seo_meta_title", syncedMetaTitle);
+      formData.append("seo_meta_description", syncedMetaDesc);
+      formData.append("seo_focus_keywords", syncedKeywords);
+      formData.append("pages_seo", JSON.stringify(pagesSeo));
+      formData.append("section_faqs", JSON.stringify(sectionFaqs));
+      formData.append("robots_txt", robotsTxt || "");
+      formData.append("google_site_verification", googleSiteVerification || "");
+      formData.append("mail_host", mailHost || "smtp.hostinger.com");
+      formData.append("mail_port", mailPort || "465");
+      formData.append("mail_encryption", mailEncryption || "ssl");
+      formData.append("mail_username", mailUsername || "");
+      if (mailPassword) {
+        formData.append("mail_password", mailPassword);
+      }
+      formData.append("mail_from_address", mailFromAddress || "");
+      formData.append("mail_from_name", mailFromName || "");
+      formData.append("mail_to_address", mailToAddress || "");
+      formData.append("mail_cc_address", mailCcAddress || "");
       formData.append("company_address", companyAddress || "");
       formData.append("google_map_iframe", googleMapIframe || "");
       formData.append("home_banner_heading", homeBannerHeading || "");
@@ -355,10 +442,36 @@ export default function AdminSettings() {
       setSiteLogoFile(null);
       setSiteFaviconFile(null);
       setHomeBannerImageFile(null);
+      if (mailPassword) {
+        setHasMailPassword(true);
+        setMailPassword("");
+      }
     } catch (err) {
       setErrorMessage(err.message);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSendTestMail = async () => {
+    setTestingMail(true);
+    setTestMailResult(null);
+    try {
+      const res = await fetch(`${apiBaseUrl}/admin/test-mail`, {
+        method: "POST",
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({ to: mailToAddress }),
+      });
+      const data = await res.json();
+      setTestMailResult({ ok: res.ok, message: data.message || "Test finished." });
+    } catch (err) {
+      setTestMailResult({ ok: false, message: err.message || "Failed to send test email." });
+    } finally {
+      setTestingMail(false);
     }
   };
 
@@ -504,7 +617,7 @@ export default function AdminSettings() {
           </span>
         </header>
 
-        <div className="flex-1 p-8 max-w-5xl w-full mx-auto space-y-8">
+        <div className="flex-1 p-6 md:p-8 w-full space-y-8">
           {/* Notifications */}
           {errorMessage && (
             <div className="p-4 rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 text-sm">
@@ -518,63 +631,91 @@ export default function AdminSettings() {
           )}
 
           {/* Form Tabs Selection */}
-          <div className="flex border-b border-[#eaddc7]">
+          <div className="flex flex-wrap gap-2 border-b border-[#eaddc7] pb-4">
             <button
+              type="button"
               onClick={() => setActiveTab("about")}
-              className={`pb-4 px-6 font-bold text-xs uppercase tracking-wider border-b-2 cursor-pointer transition-all ${
+              className={`px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer transition-all ${
                 activeTab === "about"
-                  ? "border-[#b8965a] text-[#b8965a]"
-                  : "border-transparent text-zinc-400 hover:text-zinc-600"
+                  ? "bg-[#b8965a] text-white shadow-sm"
+                  : "bg-[#faf8f5] border border-[#eaddc7]/70 text-zinc-600 hover:border-[#b8965a] hover:text-[#b8965a]"
               }`}
             >
               General &amp; About Us
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab("identity")}
-              className={`pb-4 px-6 font-bold text-xs uppercase tracking-wider border-b-2 cursor-pointer transition-all ${
+              className={`px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer transition-all ${
                 activeTab === "identity"
-                  ? "border-[#b8965a] text-[#b8965a]"
-                  : "border-transparent text-zinc-400 hover:text-zinc-600"
+                  ? "bg-[#b8965a] text-white shadow-sm"
+                  : "bg-[#faf8f5] border border-[#eaddc7]/70 text-zinc-600 hover:border-[#b8965a] hover:text-[#b8965a]"
               }`}
             >
               Site Identity
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab("banner")}
-              className={`pb-4 px-6 font-bold text-xs uppercase tracking-wider border-b-2 cursor-pointer transition-all ${
+              className={`px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer transition-all ${
                 activeTab === "banner"
-                  ? "border-[#b8965a] text-[#b8965a]"
-                  : "border-transparent text-zinc-400 hover:text-zinc-600"
+                  ? "bg-[#b8965a] text-white shadow-sm"
+                  : "bg-[#faf8f5] border border-[#eaddc7]/70 text-zinc-600 hover:border-[#b8965a] hover:text-[#b8965a]"
               }`}
             >
               Promotional Banner
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab("social")}
-              className={`pb-4 px-6 font-bold text-xs uppercase tracking-wider border-b-2 cursor-pointer transition-all ${
+              className={`px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer transition-all ${
                 activeTab === "social"
-                  ? "border-[#b8965a] text-[#b8965a]"
-                  : "border-transparent text-zinc-400 hover:text-zinc-600"
+                  ? "bg-[#b8965a] text-white shadow-sm"
+                  : "bg-[#faf8f5] border border-[#eaddc7]/70 text-zinc-600 hover:border-[#b8965a] hover:text-[#b8965a]"
               }`}
             >
               Social &amp; WhatsApp
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab("seo")}
-              className={`pb-4 px-6 font-bold text-xs uppercase tracking-wider border-b-2 cursor-pointer transition-all ${
+              className={`px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer transition-all ${
                 activeTab === "seo"
-                  ? "border-[#b8965a] text-[#b8965a]"
-                  : "border-transparent text-zinc-400 hover:text-zinc-600"
+                  ? "bg-[#b8965a] text-white shadow-sm"
+                  : "bg-[#faf8f5] border border-[#eaddc7]/70 text-zinc-600 hover:border-[#b8965a] hover:text-[#b8965a]"
               }`}
             >
-              SEO Optimization
+              SEO, Robots &amp; Sitemap
             </button>
             <button
+              type="button"
+              onClick={() => setActiveTab("email")}
+              className={`px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer transition-all ${
+                activeTab === "email"
+                  ? "bg-[#b8965a] text-white shadow-sm"
+                  : "bg-[#faf8f5] border border-[#eaddc7]/70 text-zinc-600 hover:border-[#b8965a] hover:text-[#b8965a]"
+              }`}
+            >
+              Email &amp; SMTP (Hostinger)
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("faqs")}
+              className={`px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer transition-all ${
+                activeTab === "faqs"
+                  ? "bg-[#b8965a] text-white shadow-sm"
+                  : "bg-[#faf8f5] border border-[#eaddc7]/70 text-zinc-600 hover:border-[#b8965a] hover:text-[#b8965a]"
+              }`}
+            >
+              Section FAQs
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab("backgrounds")}
-              className={`pb-4 px-6 font-bold text-xs uppercase tracking-wider border-b-2 cursor-pointer transition-all ${
+              className={`px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer transition-all ${
                 activeTab === "backgrounds"
-                  ? "border-[#b8965a] text-[#b8965a]"
-                  : "border-transparent text-zinc-400 hover:text-zinc-600"
+                  ? "bg-[#b8965a] text-white shadow-sm"
+                  : "bg-[#faf8f5] border border-[#eaddc7]/70 text-zinc-600 hover:border-[#b8965a] hover:text-[#b8965a]"
               }`}
             >
               Parallax Backgrounds
@@ -962,48 +1103,352 @@ export default function AdminSettings() {
 
             {activeTab === "seo" && (
               /* SEO SETTINGS TAB */
-              <div className="rounded-3xl border border-[#eaddc7]/50 bg-white p-8 space-y-6 shadow-sm">
-                <div>
-                  <h3 className="text-base font-bold text-[#1c1917]">SEO Metadata Settings</h3>
-                  <p className="text-xs text-[#57534e] mt-1">Configure titles and descriptions for search index crawlers.</p>
+              <div className="space-y-8">
+                {/* Per-Page SEO Manager */}
+                <div className="rounded-3xl border border-[#eaddc7]/50 bg-white p-8 space-y-6 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <h3 className="text-base font-bold text-[#1c1917]">Page-Wise SEO Manager</h3>
+                      <p className="text-xs text-[#57534e] mt-1">
+                        Configure Meta Title, Description, Keywords, Canonical, Robots, Open Graph, Twitter, and Schema for every main page.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 border-b border-[#eaddc7]/40 pb-4">
+                    {STATIC_SEO_PAGES.map((p) => (
+                      <button
+                        key={p.key}
+                        type="button"
+                        onClick={() => setActiveSeoPage(p.key)}
+                        className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                          activeSeoPage === p.key
+                            ? "bg-[#b8965a] text-white shadow-sm"
+                            : "bg-[#faf8f5] border border-[#eaddc7] text-[#57534e] hover:border-[#b8965a]"
+                        }`}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <SeoFieldsSection
+                    values={pickSeoFields(pagesSeo[activeSeoPage] || EMPTY_SEO_FIELDS)}
+                    onChange={(field, val) => {
+                      setPagesSeo((prev) => ({
+                        ...prev,
+                        [activeSeoPage]: {
+                          ...EMPTY_SEO_FIELDS,
+                          ...(prev[activeSeoPage] || {}),
+                          [field]: val,
+                        },
+                      }));
+                    }}
+                    schemaType={activeSeoPage === "about" ? "AboutPage" : activeSeoPage === "contact" ? "ContactPage" : "WebPage"}
+                  />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-2">Default Meta Title Tag</label>
-                      <input
-                        type="text"
-                        value={seoMetaTitle}
-                        onChange={(e) => setSeoMetaTitle(e.target.value)}
-                        placeholder="Nagpal Natraj - Corrugating Machinery Company..."
-                        className="w-full bg-white border border-[#eaddc7] rounded-xl px-4 py-2.5 text-[#1c1917] text-sm focus:outline-none focus:border-[#b8965a] transition-all"
-                      />
+                {/* Robots.txt & Sitemap.xml & Verification */}
+                <div className="rounded-3xl border border-[#eaddc7]/50 bg-white p-8 space-y-6 shadow-sm">
+                  <div>
+                    <h3 className="text-base font-bold text-[#1c1917]">Robots.txt, Sitemap &amp; Verification</h3>
+                    <p className="text-xs text-[#57534e] mt-1">
+                      Manage crawler rules and view live XML sitemap &amp; robots endpoints.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="p-4 rounded-2xl bg-[#faf8f5] border border-[#eaddc7]/60 flex items-center justify-between gap-4">
+                      <div>
+                        <p className="text-xs font-bold text-[#1c1917]">Live Sitemap XML</p>
+                        <p className="text-[11px] text-[#57534e]">Auto-includes all pages, categories, products &amp; blogs</p>
+                      </div>
+                      <a
+                        href="/sitemap.xml"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 bg-white border border-[#eaddc7] text-[#b8965a] text-[10px] font-bold uppercase rounded-lg hover:bg-[#b8965a] hover:text-white transition-all"
+                      >
+                        Open /sitemap.xml
+                      </a>
                     </div>
 
-                    <div>
-                      <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-2">Focus Keywords (comma-separated)</label>
-                      <input
-                        type="text"
-                        value={seoFocusKeywords}
-                        onChange={(e) => setSeoFocusKeywords(e.target.value)}
-                        placeholder="corrugation machine, box making machinery, Natraja"
-                        className="w-full bg-white border border-[#eaddc7] rounded-xl px-4 py-2.5 text-[#1c1917] text-sm focus:outline-none focus:border-[#b8965a] transition-all"
-                      />
+                    <div className="p-4 rounded-2xl bg-[#faf8f5] border border-[#eaddc7]/60 flex items-center justify-between gap-4">
+                      <div>
+                        <p className="text-xs font-bold text-[#1c1917]">Live Robots.txt</p>
+                        <p className="text-[11px] text-[#57534e]">Served directly at /robots.txt for search crawlers</p>
+                      </div>
+                      <a
+                        href="/robots.txt"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 bg-white border border-[#eaddc7] text-[#b8965a] text-[10px] font-bold uppercase rounded-lg hover:bg-[#b8965a] hover:text-white transition-all"
+                      >
+                        Open /robots.txt
+                      </a>
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-2">Meta Description Tag</label>
+                    <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-2">
+                      Google Site Verification Code
+                    </label>
+                    <input
+                      type="text"
+                      value={googleSiteVerification}
+                      onChange={(e) => setGoogleSiteVerification(e.target.value)}
+                      placeholder="r7nKpc_Q9Yx1hiB04pS5VXtRxJb6wNi9Xk1FAQF5X5Q"
+                      className="w-full text-xs font-mono text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 focus:outline-none focus:border-[#b8965a] transition-all"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide">
+                        robots.txt Content
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setRobotsTxt(DEFAULT_ROBOTS_TXT)}
+                        className="text-[10px] font-bold text-[#b8965a] hover:underline"
+                      >
+                        Reset Default
+                      </button>
+                    </div>
                     <textarea
-                      rows="4"
-                      value={seoMetaDescription}
-                      onChange={(e) => setSeoMetaDescription(e.target.value)}
-                      placeholder="Enter meta description used by search engine result cards..."
-                      className="w-full bg-white border border-[#eaddc7] rounded-xl px-4 py-2.5 text-[#1c1917] text-sm focus:outline-none focus:border-[#b8965a] transition-all resize-none"
+                      rows={6}
+                      value={robotsTxt}
+                      onChange={(e) => setRobotsTxt(e.target.value)}
+                      className="w-full text-xs font-mono text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 focus:outline-none focus:border-[#b8965a] transition-all"
+                    />
+                    <p className="mt-1.5 text-[10px] text-[#57534e]">
+                      If no Sitemap line is included above, your site&apos;s <code className="font-mono">/sitemap.xml</code> URL is appended automatically.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === "email" && (
+              /* HOSTINGER EMAIL / SMTP TAB */
+              <div className="rounded-3xl border border-[#eaddc7]/50 bg-white p-8 space-y-6 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-base font-bold text-[#1c1917]">Email &amp; Hostinger SMTP Settings</h3>
+                    <p className="text-xs text-[#57534e] mt-1">
+                      Configure sender, recipient (To), CC, and Hostinger SMTP credentials for all contact and product inquiry forms.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMailHost("smtp.hostinger.com");
+                      setMailPort("465");
+                      setMailEncryption("ssl");
+                    }}
+                    className="px-3 py-1.5 bg-[#faf8f5] border border-[#eaddc7] text-[#b8965a] text-[10px] font-bold uppercase rounded-lg hover:bg-white transition-all"
+                  >
+                    Apply Hostinger Defaults
+                  </button>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#faf8f5] border border-[#eaddc7]/60 text-xs text-[#57534e] space-y-1">
+                  <p className="font-bold text-[#1c1917]">Hostinger SMTP Details:</p>
+                  <p>Host: <code className="font-mono">smtp.hostinger.com</code> &bull; Port: <code className="font-mono">465</code> (SSL) or <code className="font-mono">587</code> (TLS)</p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div>
+                    <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-2">SMTP Host</label>
+                    <input
+                      type="text"
+                      value={mailHost}
+                      onChange={(e) => setMailHost(e.target.value)}
+                      placeholder="smtp.hostinger.com"
+                      className="w-full text-xs font-mono text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 focus:outline-none focus:border-[#b8965a]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-2">SMTP Port</label>
+                    <input
+                      type="text"
+                      value={mailPort}
+                      onChange={(e) => setMailPort(e.target.value)}
+                      placeholder="465"
+                      className="w-full text-xs font-mono text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 focus:outline-none focus:border-[#b8965a]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-2">Encryption</label>
+                    <select
+                      value={mailEncryption}
+                      onChange={(e) => setMailEncryption(e.target.value)}
+                      className="w-full text-xs text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 focus:outline-none focus:border-[#b8965a]"
+                    >
+                      <option value="ssl">SSL (Port 465 - Hostinger Recommended)</option>
+                      <option value="tls">TLS (Port 587)</option>
+                      <option value="none">None</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-2">
+                      Sender Email / SMTP Username (Jis mail se send karni hai)
+                    </label>
+                    <input
+                      type="email"
+                      value={mailUsername}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setMailUsername(val);
+                        if (!mailFromAddress) setMailFromAddress(val);
+                      }}
+                      placeholder="info@nagpalnatraj.com"
+                      className="w-full text-xs text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 focus:outline-none focus:border-[#b8965a]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-2">
+                      Email Password {hasMailPassword && <span className="text-teal-600">(Saved - leave blank to keep)</span>}
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showMailPassword ? "text" : "password"}
+                        value={mailPassword}
+                        onChange={(e) => setMailPassword(e.target.value)}
+                        placeholder={hasMailPassword ? "•••••••••••• (saved)" : "Enter Hostinger email password"}
+                        className="w-full text-xs text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 pr-16 focus:outline-none focus:border-[#b8965a]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowMailPassword((v) => !v)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-[#b8965a] uppercase"
+                      >
+                        {showMailPassword ? "Hide" : "Show"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-2">
+                      From Email Address (Display Sender)
+                    </label>
+                    <input
+                      type="email"
+                      value={mailFromAddress}
+                      onChange={(e) => setMailFromAddress(e.target.value)}
+                      placeholder="info@nagpalnatraj.com"
+                      className="w-full text-xs text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 focus:outline-none focus:border-[#b8965a]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-2">
+                      From Name
+                    </label>
+                    <input
+                      type="text"
+                      value={mailFromName}
+                      onChange={(e) => setMailFromName(e.target.value)}
+                      placeholder="Nagpal Natraj Industries"
+                      className="w-full text-xs text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 focus:outline-none focus:border-[#b8965a]"
                     />
                   </div>
                 </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-2">
+                      To Email(s) (Jisko send karni hai)
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={mailToAddress}
+                      onChange={(e) => setMailToAddress(e.target.value)}
+                      placeholder="sales@nagpalnatraj.com, info@nagpalnatraj.com (comma separated)"
+                      className="w-full text-xs text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 focus:outline-none focus:border-[#b8965a]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-2">
+                      CC Email(s) (Optional)
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={mailCcAddress}
+                      onChange={(e) => setMailCcAddress(e.target.value)}
+                      placeholder="manager@nagpalnatraj.com, owner@nagpalnatraj.com (comma separated)"
+                      className="w-full text-xs text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 focus:outline-none focus:border-[#b8965a]"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-[#eaddc7]/40 flex flex-wrap items-center justify-between gap-4">
+                  <p className="text-[11px] text-[#57534e]">
+                    Click <strong>Save Configuration</strong> below first, then test your Hostinger SMTP connection.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={testingMail}
+                    onClick={handleSendTestMail}
+                    className="px-5 py-2.5 bg-[#1c1917] hover:bg-[#292524] text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all disabled:opacity-50"
+                  >
+                    {testingMail ? "Sending Test..." : "Send Test Email"}
+                  </button>
+                </div>
+
+                {testMailResult && (
+                  <div
+                    className={`p-4 rounded-2xl border text-xs font-semibold ${
+                      testMailResult.ok
+                        ? "border-teal-200 bg-teal-50 text-teal-700"
+                        : "border-rose-200 bg-rose-50 text-rose-700"
+                    }`}
+                  >
+                    {testMailResult.message}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === "faqs" && (
+              /* SECTION FAQS TAB */
+              <div className="rounded-3xl border border-[#eaddc7]/50 bg-white p-8 space-y-6 shadow-sm">
+                <div>
+                  <h3 className="text-base font-bold text-[#1c1917]">Page &amp; Section FAQs</h3>
+                  <p className="text-xs text-[#57534e] mt-1">
+                    Add FAQs for Home Page, About Us Section, Contact Page, Contact Section, Products Page, and Blogs Page.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2 border-b border-[#eaddc7]/40 pb-4">
+                  {FAQ_SECTIONS.map((sec) => (
+                    <button
+                      key={sec.key}
+                      type="button"
+                      onClick={() => setActiveFaqSection(sec.key)}
+                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                        activeFaqSection === sec.key
+                          ? "bg-[#b8965a] text-white shadow-sm"
+                          : "bg-[#faf8f5] border border-[#eaddc7] text-[#57534e] hover:border-[#b8965a]"
+                      }`}
+                    >
+                      {sec.label}
+                    </button>
+                  ))}
+                </div>
+
+                <FaqFieldsSection
+                  faqs={sectionFaqs[activeFaqSection] || []}
+                  onChange={(nextItems) =>
+                    setSectionFaqs((prev) => ({ ...prev, [activeFaqSection]: nextItems }))
+                  }
+                  title={`${FAQ_SECTIONS.find((s) => s.key === activeFaqSection)?.label || "Section"} FAQs`}
+                />
               </div>
             )}
 

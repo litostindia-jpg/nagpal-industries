@@ -3,6 +3,16 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
+import { toSlug, sanitizeSlugInput } from "../../../lib/slugify";
+import SeoFieldsSection, {
+  EMPTY_SEO_FIELDS,
+  pickSeoFields,
+  appendSeoFormData,
+} from "../../../components/admin/SeoFieldsSection";
+import FaqFieldsSection, {
+  pickFaqs,
+  appendFaqsFormData,
+} from "../../../components/admin/FaqFieldsSection";
 
 const CKEditor4 = dynamic(() => import("../../../components/CKEditor4"), { ssr: false });
 
@@ -15,6 +25,7 @@ export default function BlogsAdmin() {
   const [logoExists, setLogoExists] = useState(true);
   
   const [isEditing, setIsEditing] = useState(false);
+  const [slugEdited, setSlugEdited] = useState(false);
   const [formData, setFormData] = useState({
     id: "",
     title: "",
@@ -22,9 +33,8 @@ export default function BlogsAdmin() {
     blog_category_id: "",
     content: "",
     image: null,
-    seo_title: "",
-    seo_description: "",
-    seo_keywords: "",
+    faqs: [],
+    ...EMPTY_SEO_FIELDS,
   });
   
   const [error, setError] = useState(null);
@@ -79,9 +89,8 @@ export default function BlogsAdmin() {
     data.append("slug", formData.slug);
     if (formData.blog_category_id) data.append("blog_category_id", formData.blog_category_id);
     data.append("content", formData.content);
-    if (formData.seo_title) data.append("seo_title", formData.seo_title);
-    if (formData.seo_description) data.append("seo_description", formData.seo_description);
-    if (formData.seo_keywords) data.append("seo_keywords", formData.seo_keywords);
+    appendFaqsFormData(data, formData.faqs);
+    appendSeoFormData(data, pickSeoFields(formData));
     if (formData.image) data.append("image", formData.image);
 
     try {
@@ -114,10 +123,10 @@ export default function BlogsAdmin() {
       blog_category_id: blog.blog_category_id || "",
       content: blog.content || "",
       image: null,
-      seo_title: blog.seo_title || "",
-      seo_description: blog.seo_description || "",
-      seo_keywords: blog.seo_keywords || "",
+      faqs: pickFaqs(blog),
+      ...pickSeoFields(blog),
     });
+    setSlugEdited(true);
     setIsEditing(true);
     setError(null);
     setSuccess(null);
@@ -180,7 +189,8 @@ export default function BlogsAdmin() {
           <h1 className="text-sm font-bold text-[#1c1917] uppercase tracking-wider">Manage Blogs</h1>
           {!isEditing && (
             <button onClick={() => {
-              setFormData({ id: "", title: "", slug: "", blog_category_id: "", content: "", image: null, seo_title: "", seo_description: "", seo_keywords: "" });
+              setFormData({ id: "", title: "", slug: "", blog_category_id: "", content: "", image: null, faqs: [], ...EMPTY_SEO_FIELDS });
+              setSlugEdited(false);
               setIsEditing(true);
             }} className="bg-[#b8965a] text-white px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider">Add New Blog</button>
           )}
@@ -197,14 +207,16 @@ export default function BlogsAdmin() {
                   <label className="block text-xs font-bold uppercase text-zinc-500 mb-1">Title</label>
                   <input type="text" value={formData.title} onChange={(e) => {
                     const title = e.target.value;
-                    // Auto-fill slug if it's empty or matches previous title
-                    const slug = formData.slug === "" ? title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '') : formData.slug;
+                    const slug = !slugEdited ? toSlug(title) : formData.slug;
                     setFormData({...formData, title, slug});
                   }} required className="w-full border border-zinc-200 rounded-lg px-3 py-2" />
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase text-zinc-500 mb-1">Slug (URL path)</label>
-                  <input type="text" value={formData.slug} onChange={(e) => setFormData({...formData, slug: e.target.value.toLowerCase().replace(/\s+/g, '-')})} required className="w-full border border-zinc-200 rounded-lg px-3 py-2" placeholder="e.g. my-first-blog" />
+                  <input type="text" value={formData.slug} onChange={(e) => {
+                    setSlugEdited(true);
+                    setFormData({...formData, slug: sanitizeSlugInput(e.target.value)});
+                  }} required className="w-full border border-zinc-200 rounded-lg px-3 py-2 font-mono text-sm" placeholder="e.g. my-first-blog" />
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase text-zinc-500 mb-1">Category</label>
@@ -227,23 +239,17 @@ export default function BlogsAdmin() {
                 <input type="file" onChange={handleImageChange} accept="image/*" className="w-full text-sm" />
               </div>
 
-              <div className="pt-4 border-t border-zinc-100">
-                <h3 className="font-bold text-sm uppercase mb-4 text-[#b8965a]">SEO Meta Details</h3>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-zinc-500 mb-1">SEO Title</label>
-                    <input type="text" value={formData.seo_title} onChange={(e) => setFormData({...formData, seo_title: e.target.value})} className="w-full border border-zinc-200 rounded-lg px-3 py-2" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-zinc-500 mb-1">SEO Description</label>
-                    <textarea value={formData.seo_description} onChange={(e) => setFormData({...formData, seo_description: e.target.value})} className="w-full border border-zinc-200 rounded-lg px-3 py-2 h-20" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-zinc-500 mb-1">SEO Keywords</label>
-                    <input type="text" value={formData.seo_keywords} onChange={(e) => setFormData({...formData, seo_keywords: e.target.value})} placeholder="keyword1, keyword2" className="w-full border border-zinc-200 rounded-lg px-3 py-2" />
-                  </div>
-                </div>
-              </div>
+              <FaqFieldsSection
+                faqs={formData.faqs}
+                onChange={(nextFaqs) => setFormData((prev) => ({ ...prev, faqs: nextFaqs }))}
+                title="Blog FAQs"
+              />
+
+              <SeoFieldsSection
+                values={pickSeoFields(formData)}
+                onChange={(field, val) => setFormData((prev) => ({ ...prev, [field]: val }))}
+                schemaType="BlogPosting"
+              />
 
               <div className="flex gap-4 pt-4 border-t border-zinc-100">
                 <button type="submit" disabled={saving} className="bg-[#b8965a] text-white font-bold py-2 px-6 rounded-lg">
@@ -261,7 +267,8 @@ export default function BlogsAdmin() {
                   {blog.image && <img src={`${apiBaseUrl.replace('/api', '')}${blog.image}`} alt={blog.title} className="w-full h-48 object-cover" />}
                   <div className="p-5">
                     <div className="text-xs font-bold text-[#b8965a] uppercase mb-1">{blog.category?.name || "Uncategorized"}</div>
-                    <h3 className="font-bold text-lg leading-tight mb-4">{blog.title}</h3>
+                    <h3 className="font-bold text-lg leading-tight mb-1">{blog.title}</h3>
+                    <span className="text-xs font-mono text-zinc-400 block truncate mb-4">/{blog.slug}</span>
                     <div className="flex gap-3">
                       <button onClick={() => handleEdit(blog)} className="flex-1 bg-blue-50 text-blue-600 font-bold py-1.5 rounded-lg text-sm">Edit</button>
                       <button onClick={() => handleDelete(blog.id)} className="flex-1 bg-red-50 text-red-600 font-bold py-1.5 rounded-lg text-sm">Delete</button>

@@ -168,7 +168,7 @@ export default function Footer() {
           <ul className="space-y-3.5 text-base font-medium text-[#1c1917]">
             {categories.length > 0 ? (
               categories.map((cat, idx) => (
-                <li key={idx}><a href={`/products?category=${cat.slug}`} className="hover:text-[#b8965a] transition-colors drop-shadow-sm">{cat.name}</a></li>
+                <li key={idx}><a href={`/${cat.slug}`} className="hover:text-[#b8965a] transition-colors drop-shadow-sm">{cat.name}</a></li>
               ))
             ) : (
               <li><a href="/products" className="hover:text-[#b8965a] transition-colors drop-shadow-sm">View All Categories</a></li>

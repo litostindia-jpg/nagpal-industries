@@ -1,17 +1,21 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { submitInquiryEmail } from "../lib/sendInquiry";
+import FaqSection from "./FaqSection";
 
 export default function ContactUs() {
   const [queryForm, setQueryForm] = useState({ name: "", email: "", phone: "", machine: "", message: "" });
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [submittingForm, setSubmittingForm] = useState(false);
+  const [formError, setFormError] = useState("");
   const [bgImage, setBgImage] = useState("");
 
   const [googleMapIframe, setGoogleMapIframe] = useState("");
   const [companyAddress, setCompanyAddress] = useState("");
   const [contactEmails, setContactEmails] = useState([]);
   const [contactPhones, setContactPhones] = useState([]);
+  const [contactFaqs, setContactFaqs] = useState([]);
 
   const sectionRef = useRef(null);
   const [visible, setVisible] = useState(false);
@@ -33,6 +37,7 @@ export default function ContactUs() {
           if (data.company_address) setCompanyAddress(data.company_address);
           setContactEmails(data.contact_email ? data.contact_email.split(",") : []);
           setContactPhones(data.contact_phone ? data.contact_phone.split(",") : []);
+          setContactFaqs(data.section_faqs?.contact_section || []);
         }
       } catch (err) { }
     };
@@ -58,12 +63,20 @@ export default function ContactUs() {
   const handleFormSubmit = async (e) => {
     e.preventDefault();
     setSubmittingForm(true);
+    setFormError("");
 
-    setTimeout(() => {
-      setSubmittingForm(false);
+    try {
+      await submitInquiryEmail({
+        ...queryForm,
+        source: "contact_section",
+      });
       setFormSubmitted(true);
       setQueryForm({ name: "", email: "", phone: "", machine: "", message: "" });
-    }, 1200);
+    } catch (err) {
+      setFormError(err.message || "Could not send inquiry. Please try again.");
+    } finally {
+      setSubmittingForm(false);
+    }
   };
 
   return (
@@ -248,6 +261,11 @@ export default function ContactUs() {
             </div>
           ) : (
             <form onSubmit={handleFormSubmit} className="space-y-6">
+              {formError && (
+                <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+                  {formError}
+                </div>
+              )}
               
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div className="space-y-2">
@@ -345,6 +363,17 @@ export default function ContactUs() {
           )}
         </div>
       </div>
+
+      {contactFaqs.length > 0 && (
+        <div className="max-w-7xl mx-auto px-6 pt-16 pb-8">
+          <FaqSection
+            faqs={contactFaqs}
+            heading="Contact & Inquiry FAQs"
+            theme="dark"
+            embedded
+          />
+        </div>
+      )}
       </div>
     </section>
   );

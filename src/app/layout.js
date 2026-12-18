@@ -1,5 +1,12 @@
 import { Outfit } from "next/font/google";
 import "./globals.css";
+import CanonicalUpdater from "../components/CanonicalUpdater";
+import { cleanSchemaMarkup } from "../lib/categorySeo";
+import {
+  getRequestSiteOrigin,
+  fetchSiteSettingsSafe,
+  buildEntityMetadata,
+} from "../lib/seoMetadata";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -8,68 +15,62 @@ const outfit = Outfit({
 });
 
 export async function generateMetadata() {
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
-  
-  try {
-    // We use fetch with cache revalidation so it doesn't block heavily but stays fresh
-    const res = await fetch(`${apiBaseUrl}/site-settings`, { next: { revalidate: 60 } });
-    if (res.ok) {
-      const data = await res.json();
-      return {
-        title: data.seo_meta_title || "Nagpal Natraj Industries",
-        description: data.seo_meta_description || "Precision Corrugation & Carton Box Packaging Machinery since 1952",
-        keywords: data.seo_focus_keywords || "corrugation, packaging, machinery, India",
-        icons: {
-          icon: data.site_favicon || "/favicon.ico",
-        },
-        openGraph: {
-          title: data.seo_meta_title || "Nagpal Natraj Industries",
-          description: data.seo_meta_description || "Precision Corrugation machinery.",
-          url: 'https://nagpalnatraj.com',
-          siteName: 'Nagpal Natraj',
-          images: [
-            {
-              url: data.site_logo || "/logo.png",
-              width: 1200,
-              height: 630,
-              alt: data.seo_meta_title || "Nagpal Natraj Industries",
-            }
-          ],
-          locale: 'en_US',
-          type: 'website',
-        },
-        twitter: {
-          card: 'summary_large_image',
-          title: data.seo_meta_title || "Nagpal Natraj Industries",
-          description: data.seo_meta_description || "Precision Corrugation machinery.",
-          images: [data.site_logo || "/logo.png"],
-        },
-        verification: {
-          google: "r7nKpc_Q9Yx1hiB04pS5VXtRxJb6wNi9Xk1FAQF5X5Q",
-        },
-      };
-    }
-  } catch (err) {
-    console.warn("Could not fetch SEO metadata:", err);
-  }
+  const origin = await getRequestSiteOrigin();
+  const settings = await fetchSiteSettingsSafe();
+  const homeSeo = settings?.pages_seo?.home || {};
 
-  // Fallback if API fails
+  const entity = {
+    ...homeSeo,
+    seo_title: homeSeo.seo_title || settings?.seo_meta_title,
+    seo_description: homeSeo.seo_description || settings?.seo_meta_description,
+    seo_keywords: homeSeo.seo_keywords || settings?.seo_focus_keywords,
+  };
+
+  const baseMeta = buildEntityMetadata({
+    entity,
+    fallbackTitle: "Nagpal Natraj Industries",
+    fallbackDescription:
+      "Precision Corrugation & Carton Box Packaging Machinery since 1952",
+    fallbackKeywords: "corrugation, packaging, machinery, India",
+    fallbackImage: settings?.site_logo || "/logo.png",
+    path: "/",
+    origin,
+  });
+
   return {
-    title: "Nagpal Natraj Industries",
-    description: "Precision Corrugation & Carton Box Packaging Machinery since 1952",
+    metadataBase: new URL(origin),
+    ...baseMeta,
+    icons: {
+      icon: settings?.site_favicon || "/favicon.ico",
+    },
     verification: {
-      google: "r7nKpc_Q9Yx1hiB04pS5VXtRxJb6wNi9Xk1FAQF5X5Q",
+      google:
+        settings?.google_site_verification ||
+        "r7nKpc_Q9Yx1hiB04pS5VXtRxJb6wNi9Xk1FAQF5X5Q",
     },
   };
 }
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const settings = await fetchSiteSettingsSafe();
+  const homeSchema = cleanSchemaMarkup(settings?.pages_seo?.home?.schema_markup);
+
   return (
     <html
       lang="en"
       className={`${outfit.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <CanonicalUpdater />
+        {homeSchema && (
+          <script
+            id="home-schema-jsonld"
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: homeSchema }}
+          />
+        )}
+        {children}
+      </body>
     </html>
   );
 }

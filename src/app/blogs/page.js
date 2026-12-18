@@ -1,11 +1,20 @@
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import ContactUs from "../../components/ContactUs";
+import FaqSection from "../../components/FaqSection";
+import { cleanSchemaMarkup } from "../../lib/categorySeo";
+import { getStaticPageSeoBundle } from "../../lib/seoMetadata";
 
-export const metadata = {
+const BLOGS_DEFAULTS = {
   title: "Blogs - Nagpal Natraj Industries",
   description: "Read the latest news and insights from Nagpal Natraj Industries.",
+  path: "/blogs",
 };
+
+export async function generateMetadata() {
+  const { metadata } = await getStaticPageSeoBundle("blogs", BLOGS_DEFAULTS);
+  return metadata;
+}
 
 export default async function BlogsPage() {
   const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
@@ -19,8 +28,19 @@ export default async function BlogsPage() {
     console.error("Failed to fetch blogs", e);
   }
 
+  const { pageSeo, settings } = await getStaticPageSeoBundle("blogs", BLOGS_DEFAULTS);
+  const schemaJson = cleanSchemaMarkup(pageSeo?.schema_markup);
+  const blogsFaqs = settings?.section_faqs?.blogs_page || [];
+
   return (
     <main className="min-h-screen bg-white flex flex-col font-sans selection:bg-[#b8965a] selection:text-white">
+      {schemaJson && (
+        <script
+          id="blogs-index-schema-jsonld"
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: schemaJson }}
+        />
+      )}
       <Header />
       <div className="pt-32 pb-20 bg-[#faf8f5]">
         <div className="max-w-7xl mx-auto px-6 text-center">
@@ -71,6 +91,8 @@ export default async function BlogsPage() {
           )}
         </div>
       </div>
+
+      <FaqSection faqs={blogsFaqs} heading="Blogs FAQs" />
 
       <div className="border-t border-[#eaddc7]/30 bg-[#faf8f5]">
         <ContactUs />

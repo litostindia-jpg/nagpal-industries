@@ -1,24 +1,27 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
+import { toSlug, sanitizeSlugInput } from "../../../lib/slugify";
+import SeoFieldsSection, {
+  EMPTY_SEO_FIELDS,
+  pickSeoFields,
+  appendSeoFormData,
+} from "../../../components/admin/SeoFieldsSection";
+import FaqFieldsSection, {
+  pickFaqs,
+  appendFaqsFormData,
+} from "../../../components/admin/FaqFieldsSection";
 
-import dynamic from 'next/dynamic';
-import 'react-quill-new/dist/quill.snow.css';
-
-const ReactQuill = dynamic(() => import('react-quill-new'), { 
+const CKEditor4 = dynamic(() => import("../../../components/CKEditor4"), {
   ssr: false,
-  loading: () => <div className="h-[200px] bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-center text-xs text-gray-400">Loading editor...</div>
+  loading: () => (
+    <div className="h-[250px] bg-gray-50 border border-[#eaddc7] rounded-xl flex items-center justify-center text-xs text-gray-400">
+      Loading editor...
+    </div>
+  ),
 });
-
-const modules = {
-  toolbar: [
-    [{ 'header': [1, 2, 3, false] }],
-    ['bold', 'italic', 'underline', 'strike'],
-    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-    ['link', 'clean']
-  ],
-};
 
 export default function AdminProducts() {
   const router = useRouter();
@@ -33,13 +36,14 @@ export default function AdminProducts() {
   const [editProduct, setEditProduct] = useState(null);
 
   // Form states
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [categoryId, setCategoryId] = useState("");
   const [title, setTitle] = useState("");
+  const [slug, setSlug] = useState("");
+  const [slugEdited, setSlugEdited] = useState(false);
+  const [shortDescription, setShortDescription] = useState("");
   const [description, setDescription] = useState("");
-  const [seoTitle, setSeoTitle] = useState("");
-  const [seoDescription, setSeoDescription] = useState("");
-  const [seoKeywords, setSeoKeywords] = useState("");
+  const [seo, setSeo] = useState(EMPTY_SEO_FIELDS);
   const [imageFiles, setImageFiles] = useState([]); // Array of File objects
   const [existingImages, setExistingImages] = useState([]); // Paths to keep
   const [videoFile, setVideoFile] = useState(null);
@@ -48,6 +52,7 @@ export default function AdminProducts() {
 
   // Specs points grouped: [{"heading": "", "items": [{"key": "", "value": ""}]}]
   const [details, setDetails] = useState([{ heading: "", items: [{ key: "", value: "" }] }]);
+  const [faqs, setFaqs] = useState([]);
 
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -138,10 +143,10 @@ export default function AdminProducts() {
     const formData = new FormData();
     formData.append("category_id", categoryId);
     formData.append("title", title);
+    formData.append("slug", slug);
+    formData.append("short_description", shortDescription);
     formData.append("description", description);
-    formData.append("seo_title", seoTitle);
-    formData.append("seo_description", seoDescription);
-    formData.append("seo_keywords", seoKeywords);
+    appendSeoFormData(formData, seo);
 
     // Filter blank spec points
     const filteredDetails = details.map(group => {
@@ -150,6 +155,7 @@ export default function AdminProducts() {
     }).filter(group => group.heading.trim() !== "" || group.items.length > 0);
     
     formData.append("details", JSON.stringify(filteredDetails));
+    appendFaqsFormData(formData, faqs);
 
     // Append multiple files
     for (let i = 0; i < imageFiles.length; i++) {
@@ -199,28 +205,33 @@ export default function AdminProducts() {
   const resetForm = () => {
     setCategoryId("");
     setTitle("");
+    setSlug("");
+    setSlugEdited(false);
+    setShortDescription("");
     setDescription("");
-    setSeoTitle("");
-    setSeoDescription("");
-    setSeoKeywords("");
+    setSeo(EMPTY_SEO_FIELDS);
     setImageFiles([]);
     setExistingImages([]);
     setVideoFile(null);
     setCurrentVideoPath("");
     setRemoveVideo(false);
     setDetails([{ heading: "", items: [{ key: "", value: "" }] }]);
+    setFaqs([]);
     setEditProduct(null);
-    setIsModalOpen(false);
+    setIsFormOpen(false);
   };
 
   const startEdit = (prod) => {
+    setErrorMessage("");
+    setSuccessMessage("");
     setEditProduct(prod);
     setCategoryId(prod.category_id);
     setTitle(prod.title);
+    setSlug(prod.slug || "");
+    setSlugEdited(true);
+    setShortDescription(prod.short_description || "");
     setDescription(prod.description || "");
-    setSeoTitle(prod.seo_title || "");
-    setSeoDescription(prod.seo_description || "");
-    setSeoKeywords(prod.seo_keywords || "");
+    setSeo(pickSeoFields(prod));
     setExistingImages(prod.images || []);
     setCurrentVideoPath(prod.video || "");
     setRemoveVideo(false);
@@ -235,9 +246,10 @@ export default function AdminProducts() {
       }
     }
     setDetails(loadedDetails);
+    setFaqs(pickFaqs(prod));
 
     setImageFiles([]);
-    setIsModalOpen(true);
+    setIsFormOpen(true);
   };
 
   const handleDelete = async (id) => {
@@ -321,80 +333,96 @@ export default function AdminProducts() {
       {/* Main Content */}
       <main className="flex-1 flex flex-col bg-white overflow-auto">
         <header className="h-16 border-b border-[#eaddc7]/40 px-8 flex items-center justify-between shrink-0 bg-white/90 backdrop-blur-md sticky top-0 z-40">
-          <h1 className="text-sm font-bold text-[#1c1917] uppercase tracking-wider">Manage Products</h1>
-          <button onClick={() => { resetForm(); setIsModalOpen(true); }} className="bg-[#b8965a] hover:bg-[#a08048] text-white text-[10px] font-bold uppercase tracking-wider px-4 py-2 rounded-xl transition-all shadow-sm">
-            + Add Product
-          </button>
+          <h1 className="text-sm font-bold text-[#1c1917] uppercase tracking-wider">
+            {isFormOpen ? (editProduct ? "Edit Product" : "Add New Product") : "Manage Products"}
+          </h1>
+          {isFormOpen ? (
+            <button
+              type="button"
+              onClick={resetForm}
+              className="bg-[#faf8f5] hover:bg-zinc-100 border border-[#eaddc7] text-[#57534e] text-[10px] font-bold uppercase tracking-wider px-4 py-2 rounded-xl transition-all"
+            >
+              &larr; Back to Products
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => { setErrorMessage(""); setSuccessMessage(""); resetForm(); setIsFormOpen(true); }}
+              className="bg-[#b8965a] hover:bg-[#a08048] text-white text-[10px] font-bold uppercase tracking-wider px-4 py-2 rounded-xl transition-all shadow-sm"
+            >
+              + Add Product
+            </button>
+          )}
         </header>
 
-        <div className="flex-1 p-8 max-w-5xl w-full mx-auto flex flex-col gap-8">
-          {/* List Panel */}
-          <div className="w-full space-y-6">
-            <div className="rounded-3xl border border-[#eaddc7]/50 bg-white p-6 shadow-sm">
-              <h3 className="text-sm font-bold text-[#1c1917] uppercase tracking-wider mb-4">Products List</h3>
+        <div className="flex-1 p-8 w-full flex flex-col gap-6">
+          {errorMessage && <div className="p-3 text-xs text-red-500 bg-red-50 border border-red-100 rounded-xl">{errorMessage}</div>}
+          {successMessage && <div className="p-3 text-xs text-teal-600 bg-teal-50 border border-teal-100 rounded-xl">{successMessage}</div>}
 
-              <div className="divide-y divide-[#eaddc7]/30">
-                {products.length > 0 ? (
-                  products.map((prod) => (
-                    <div key={prod.id} className="py-4 flex items-center justify-between gap-4">
-                      <div className="flex items-center gap-4 min-w-0">
-                        {prod.images && prod.images.length > 0 ? (
-                          <img src={prod.images[0]} alt={prod.title} className="h-12 w-12 rounded-xl object-cover bg-gray-50 border border-[#eaddc7]/40" />
-                        ) : (
-                          <div className="h-12 w-12 rounded-xl bg-zinc-100 border border-zinc-200 flex items-center justify-center text-xs font-bold text-zinc-400">N/A</div>
-                        )}
-                        <div className="min-w-0">
-                          <h4 className="font-semibold text-xs text-[#1c1917] truncate">{prod.title}</h4>
-                          <span className="text-[10px] font-mono text-zinc-400 block truncate">
-                            Category: <span className="text-[#b8965a] font-bold">{prod.category?.name || "Uncategorized"}</span> &bull; /{prod.slug}
-                          </span>
+          {!isFormOpen ? (
+            /* List Panel */
+            <div className="w-full space-y-6">
+              <div className="rounded-3xl border border-[#eaddc7]/50 bg-white p-6 shadow-sm">
+                <h3 className="text-sm font-bold text-[#1c1917] uppercase tracking-wider mb-4">Products List</h3>
+
+                <div className="divide-y divide-[#eaddc7]/30">
+                  {products.length > 0 ? (
+                    products.map((prod) => (
+                      <div key={prod.id} className="py-4 flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-4 min-w-0">
+                          {prod.images && prod.images.length > 0 ? (
+                            <img src={prod.images[0]} alt={prod.title} className="h-12 w-12 rounded-xl object-cover bg-gray-50 border border-[#eaddc7]/40" />
+                          ) : (
+                            <div className="h-12 w-12 rounded-xl bg-zinc-100 border border-zinc-200 flex items-center justify-center text-xs font-bold text-zinc-400">N/A</div>
+                          )}
+                          <div className="min-w-0">
+                            <h4 className="font-semibold text-xs text-[#1c1917] truncate">{prod.title}</h4>
+                            <span className="text-[10px] font-mono text-zinc-400 block truncate">
+                              Category: <span className="text-[#b8965a] font-bold">{prod.category?.name || "Uncategorized"}</span> &bull; /{prod.slug}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex gap-2 shrink-0">
+                          <button
+                            onClick={() => startEdit(prod)}
+                            className="px-3 py-1.5 border border-[#eaddc7] text-[#b8965a] text-[10px] font-bold rounded-lg hover:bg-[#faf8f5]"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => handleDelete(prod.id)}
+                            className="px-3 py-1.5 border border-red-200 text-red-500 text-[10px] font-bold rounded-lg hover:bg-red-50"
+                          >
+                            Delete
+                          </button>
                         </div>
                       </div>
-
-                      <div className="flex gap-2 shrink-0">
-                        <button
-                          onClick={() => startEdit(prod)}
-                          className="px-3 py-1.5 border border-[#eaddc7] text-[#b8965a] text-[10px] font-bold rounded-lg hover:bg-[#faf8f5]"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => handleDelete(prod.id)}
-                          className="px-3 py-1.5 border border-red-200 text-red-500 text-[10px] font-bold rounded-lg hover:bg-red-50"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-xs text-zinc-400 py-8 text-center">No products created yet.</p>
-                )}
+                    ))
+                  ) : (
+                    <p className="text-xs text-zinc-400 py-8 text-center">No products created yet.</p>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-
-        {/* Modal for Form */}
-        {isModalOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="bg-white rounded-3xl w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl animate-in fade-in zoom-in duration-300">
-              <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 sticky top-0 z-10">
+          ) : (
+            /* Full-Width Form */
+            <div className="w-full rounded-3xl border border-[#eaddc7]/50 bg-white p-6 md:p-8 shadow-sm">
+              <div className="pb-4 mb-6 border-b border-[#eaddc7]/40 flex justify-between items-center">
                 <h3 className="text-sm font-bold text-[#1c1917] uppercase tracking-wider">
                   {editProduct ? "Edit Product" : "Add New Product"}
                 </h3>
-                <button 
+                <button
+                  type="button"
                   onClick={resetForm}
-                  className="h-8 w-8 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center text-gray-600 transition-colors"
+                  className="text-xs font-semibold text-[#57534e] hover:text-[#1c1917] transition-colors"
                 >
-                  &times;
+                  Cancel
                 </button>
               </div>
-              <div className="p-6 space-y-6">
-                {errorMessage && <div className="p-3 text-xs text-red-500 bg-red-50 border border-red-100 rounded-xl">{errorMessage}</div>}
-                {successMessage && <div className="p-3 text-xs text-teal-600 bg-teal-50 border border-teal-100 rounded-xl">{successMessage}</div>}
 
-                <form onSubmit={handleCreateOrUpdate} className="space-y-6">
+              <form onSubmit={handleCreateOrUpdate} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div>
                     <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-1.5">Select Category</label>
                     <select
@@ -416,12 +444,35 @@ export default function AdminProducts() {
                       type="text"
                       required
                       value={title}
-                      onChange={(e) => setTitle(e.target.value)}
+                      onChange={(e) => {
+                        const nextTitle = e.target.value;
+                        setTitle(nextTitle);
+                        if (!slugEdited) {
+                          setSlug(toSlug(nextTitle));
+                        }
+                      }}
                       placeholder="e.g. Heavy Duty Sheet Pasting Machine"
                       className="w-full text-xs text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 focus:outline-none focus:border-[#b8965a] transition-all"
                     />
                   </div>
 
+                  <div>
+                    <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-1.5">Slug (URL path)</label>
+                    <input
+                      type="text"
+                      required
+                      value={slug}
+                      onChange={(e) => {
+                        setSlugEdited(true);
+                        setSlug(sanitizeSlugInput(e.target.value));
+                      }}
+                      placeholder="e.g. heavy-duty-sheet-pasting-machine"
+                      className="w-full text-xs font-mono text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 focus:outline-none focus:border-[#b8965a] transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-1.5">Multiple Product Images (Upload)</label>
                     <input
@@ -470,145 +521,136 @@ export default function AdminProducts() {
                       </div>
                     )}
                   </div>
+                </div>
 
-                  {/* Specs points "Add More" block with Headings */}
-                  <div>
-                    <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-3">Product Specs & Features</label>
-                    <div className="space-y-6">
-                      {details.map((group, groupIdx) => (
-                        <div key={groupIdx} className="p-4 border border-[#eaddc7]/60 bg-white rounded-2xl relative shadow-sm">
-                          {details.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => removeSpecGroup(groupIdx)}
-                              className="absolute -top-3 -right-3 h-7 w-7 rounded-full bg-red-100 hover:bg-red-500 text-red-600 hover:text-white flex items-center justify-center font-bold text-sm shadow transition-colors"
-                            >
-                              &times;
-                            </button>
-                          )}
-                          
-                          <div className="mb-4">
-                            <input
-                              type="text"
-                              value={group.heading}
-                              onChange={(e) => updateSpecGroupHeading(groupIdx, e.target.value)}
-                              placeholder="Section Heading (e.g. Technical Specifications)"
-                              className="w-full text-xs font-bold text-[#1c1917] bg-[#faf8f5] border-b-2 border-transparent focus:border-[#b8965a] pb-2 focus:outline-none transition-colors"
-                            />
-                          </div>
+                <div>
+                  <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-1.5">Short Description</label>
+                  <textarea
+                    value={shortDescription}
+                    onChange={(e) => setShortDescription(e.target.value)}
+                    placeholder="Write a concise summary shown above specifications and on product cards..."
+                    rows={3}
+                    className="w-full text-xs text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 focus:outline-none focus:border-[#b8965a] transition-all"
+                  />
+                </div>
 
-                          <div className="space-y-3">
-                            {group.items.map((item, itemIdx) => (
-                              <div key={itemIdx} className="flex gap-2 items-center group/item">
-                                <input
-                                  type="text"
-                                  value={item.key}
-                                  onChange={(e) => updateSpecItem(groupIdx, itemIdx, "key", e.target.value)}
-                                  placeholder="e.g. Voltage"
-                                  className="w-1/3 text-[11px] text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#b8965a]"
-                                />
-                                <input
-                                  type="text"
-                                  value={item.value}
-                                  onChange={(e) => updateSpecItem(groupIdx, itemIdx, "value", e.target.value)}
-                                  placeholder="e.g. 220-380 Volt"
-                                  className="flex-1 text-[11px] text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#b8965a]"
-                                />
-                                {group.items.length > 1 && (
-                                  <button
-                                    type="button"
-                                    onClick={() => removeSpecItem(groupIdx, itemIdx)}
-                                    className="text-red-400 hover:text-red-600 font-bold text-lg px-2 opacity-0 group-hover/item:opacity-100 transition-opacity"
-                                  >
-                                    &times;
-                                  </button>
-                                )}
-                              </div>
-                            ))}
-                            <button
-                              type="button"
-                              onClick={() => addSpecItem(groupIdx)}
-                              className="text-[9px] bg-[#faf8f5] border border-[#eaddc7] text-[#b8965a] px-3 py-1.5 rounded-lg font-bold hover:bg-white transition-all uppercase tracking-wider mt-2"
-                            >
-                              + Add Spec Point
-                            </button>
-                          </div>
+                {/* Specs points "Add More" block with Headings */}
+                <div>
+                  <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-3">Product Specs & Features</label>
+                  <div className="space-y-6">
+                    {details.map((group, groupIdx) => (
+                      <div key={groupIdx} className="p-4 border border-[#eaddc7]/60 bg-white rounded-2xl relative shadow-sm">
+                        {details.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => removeSpecGroup(groupIdx)}
+                            className="absolute -top-3 -right-3 h-7 w-7 rounded-full bg-red-100 hover:bg-red-500 text-red-600 hover:text-white flex items-center justify-center font-bold text-sm shadow transition-colors"
+                          >
+                            &times;
+                          </button>
+                        )}
+                        
+                        <div className="mb-4">
+                          <input
+                            type="text"
+                            value={group.heading}
+                            onChange={(e) => updateSpecGroupHeading(groupIdx, e.target.value)}
+                            placeholder="Section Heading (e.g. Technical Specifications)"
+                            className="w-full text-xs font-bold text-[#1c1917] bg-[#faf8f5] border-b-2 border-transparent focus:border-[#b8965a] pb-2 focus:outline-none transition-colors"
+                          />
                         </div>
-                      ))}
 
-                      <button
-                        type="button"
-                        onClick={addSpecGroup}
-                        className="w-full border-2 border-dashed border-[#eaddc7] text-[#57534e] hover:border-[#b8965a] hover:text-[#b8965a] text-[10px] font-bold uppercase tracking-widest py-4 rounded-2xl transition-all"
-                      >
-                        + Add New Specs Section
-                      </button>
-                    </div>
-                  </div>
+                        <div className="space-y-3">
+                          {group.items.map((item, itemIdx) => (
+                            <div key={itemIdx} className="flex gap-2 items-center group/item">
+                              <input
+                                type="text"
+                                value={item.key}
+                                onChange={(e) => updateSpecItem(groupIdx, itemIdx, "key", e.target.value)}
+                                placeholder="e.g. Voltage"
+                                className="w-1/3 text-[11px] text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#b8965a]"
+                              />
+                              <input
+                                type="text"
+                                value={item.value}
+                                onChange={(e) => updateSpecItem(groupIdx, itemIdx, "value", e.target.value)}
+                                placeholder="e.g. 220-380 Volt"
+                                className="flex-1 text-[11px] text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#b8965a]"
+                              />
+                              {group.items.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => removeSpecItem(groupIdx, itemIdx)}
+                                  className="text-red-400 hover:text-red-600 font-bold text-lg px-2 opacity-0 group-hover/item:opacity-100 transition-opacity"
+                                >
+                                  &times;
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => addSpecItem(groupIdx)}
+                            className="text-[9px] bg-[#faf8f5] border border-[#eaddc7] text-[#b8965a] px-3 py-1.5 rounded-lg font-bold hover:bg-white transition-all uppercase tracking-wider mt-2"
+                          >
+                            + Add Spec Point
+                          </button>
+                        </div>
+                      </div>
+                    ))}
 
-                  <div>
-                    <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-1.5">Detailed Description</label>
-                    <div className="bg-white rounded-xl overflow-hidden [&_.ql-toolbar]:border-[#eaddc7] [&_.ql-container]:border-[#eaddc7] [&_.ql-editor]:min-h-[150px] [&_.ql-editor]:text-xs [&_.ql-toolbar]:bg-[#faf8f5]">
-                      <ReactQuill theme="snow" value={description} onChange={setDescription} modules={modules} />
-                    </div>
-                  </div>
-
-                  {/* SEO Section */}
-                  <div className="pt-6 border-t border-[#eaddc7]/50 space-y-6">
-                    <h4 className="text-sm font-bold text-[#1c1917] uppercase tracking-wider">SEO Settings</h4>
-                    <div>
-                      <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-1.5">SEO Title (Meta Title)</label>
-                      <input
-                        type="text"
-                        value={seoTitle}
-                        onChange={(e) => setSeoTitle(e.target.value)}
-                        placeholder="e.g. Best Corrugated Box Making Machine | Nagpal Natraj"
-                        className="w-full text-xs text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 focus:outline-none focus:border-[#b8965a] transition-all"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-1.5">SEO Description (Meta Description)</label>
-                      <textarea
-                        value={seoDescription}
-                        onChange={(e) => setSeoDescription(e.target.value)}
-                        placeholder="Write a brief description for search engines..."
-                        rows={3}
-                        className="w-full text-xs text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 focus:outline-none focus:border-[#b8965a] transition-all resize-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-1.5">SEO Keywords</label>
-                      <input
-                        type="text"
-                        value={seoKeywords}
-                        onChange={(e) => setSeoKeywords(e.target.value)}
-                        placeholder="e.g. machinery, packaging, carton box machine (comma separated)"
-                        className="w-full text-xs text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 focus:outline-none focus:border-[#b8965a] transition-all"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex gap-3 pt-2">
-                    <button
-                      type="submit"
-                      disabled={saving}
-                      className="flex-1 bg-[#b8965a] hover:bg-[#a08048] text-white text-xs font-semibold py-3 rounded-xl transition-all disabled:opacity-50"
-                    >
-                      {saving ? "Saving..." : editProduct ? "Update Product" : "Create Product"}
-                    </button>
                     <button
                       type="button"
-                      onClick={resetForm}
-                      className="px-4 py-3 bg-[#faf8f5] border border-[#eaddc7] text-[#57534e] text-xs font-semibold rounded-xl hover:bg-zinc-100 transition-all"
+                      onClick={addSpecGroup}
+                      className="w-full border-2 border-dashed border-[#eaddc7] text-[#57534e] hover:border-[#b8965a] hover:text-[#b8965a] text-[10px] font-bold uppercase tracking-widest py-4 rounded-2xl transition-all"
                     >
-                      Cancel
+                      + Add New Specs Section
                     </button>
                   </div>
-                </form>
-              </div>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-1.5">Detailed Description</label>
+                  <CKEditor4
+                    key={editProduct ? `edit-${editProduct.id}` : "new"}
+                    id={editProduct ? `product-editor-${editProduct.id}` : "product-editor-new"}
+                    value={description}
+                    onChange={setDescription}
+                  />
+                </div>
+
+                <FaqFieldsSection
+                  faqs={faqs}
+                  onChange={setFaqs}
+                  title="Product FAQs"
+                />
+
+                <SeoFieldsSection
+                  values={seo}
+                  onChange={(field, val) => setSeo((prev) => ({ ...prev, [field]: val }))}
+                  schemaType="Product"
+                />
+
+                <div className="flex gap-3 pt-2">
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="bg-[#b8965a] hover:bg-[#a08048] text-white text-xs font-semibold px-8 py-3 rounded-xl transition-all disabled:opacity-50"
+                  >
+                    {saving ? "Saving..." : editProduct ? "Update Product" : "Create Product"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetForm}
+                    className="px-6 py-3 bg-[#faf8f5] border border-[#eaddc7] text-[#57534e] text-xs font-semibold rounded-xl hover:bg-zinc-100 transition-all"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </main>
     </div>
   );

@@ -10,6 +10,7 @@ import Products from "../components/Products";
 import Testimonials from "../components/Testimonials";
 import ContactUs from "../components/ContactUs";
 import Footer from "../components/Footer";
+import FaqSection from "../components/FaqSection";
 
 export default function Home() {
   const [sliderSettings, setSliderSettings] = useState({
@@ -62,9 +63,9 @@ export default function Home() {
           const data = await res.json();
           setSiteSettings(data);
 
-          // Dynamically set page title in browser
-          if (data.seo_meta_title) {
-            document.title = data.seo_meta_title;
+          const homeTitle = data.pages_seo?.home?.seo_title || data.seo_meta_title;
+          if (homeTitle) {
+            document.title = homeTitle;
           }
         }
       } catch (err) {
@@ -126,6 +127,8 @@ export default function Home() {
           />
         </div>
       </div>
+
+      <FaqSection faqs={siteSettings.section_faqs?.home} heading="Frequently Asked Questions" />
 
       <ContactUs />
 

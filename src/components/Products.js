@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { submitInquiryEmail } from "../lib/sendInquiry";
+import { getProductHref } from "../lib/slugify";
 
 export default function Products() {
   const [bgImage, setBgImage] = useState("");
@@ -14,6 +16,7 @@ export default function Products() {
   const [formData, setFormData] = useState({ name: "", email: "", phone: "", message: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   const [loading, setLoading] = useState(true);
 
@@ -58,20 +61,30 @@ export default function Products() {
     setEnquiryProduct(prod);
     setIsModalOpen(true);
     setSubmitSuccess(false);
+    setSubmitError("");
     setFormData({ name: "", email: "", phone: "", message: "" });
   };
 
-  const handleEnquirySubmit = (e) => {
+  const handleEnquirySubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
-    // Simulate API call
-    setTimeout(() => {
-      setIsSubmitting(false);
+    setSubmitError("");
+
+    try {
+      await submitInquiryEmail({
+        ...formData,
+        machine: enquiryProduct?.title || "Product Enquiry",
+        source: "product_card_modal",
+      });
       setSubmitSuccess(true);
       setTimeout(() => {
         setIsModalOpen(false);
       }, 2000);
-    }, 1000);
+    } catch (err) {
+      setSubmitError(err.message || "Failed to send enquiry.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -96,12 +109,12 @@ export default function Products() {
                 className="rounded-2xl border border-[#eaddc7]/40 bg-white overflow-hidden hover:shadow-lg hover:shadow-black/5 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
               >
                 <div>
-                  <div className="h-48 w-full relative overflow-hidden bg-[#faf8f5] border-b border-[#eaddc7]/30">
+                  <div className="h-48 w-full relative overflow-hidden bg-white border-b border-[#eaddc7]/30 p-2">
                     {prod.images && prod.images.length > 0 ? (
                       <img
                         src={prod.images[0]}
                         alt={prod.title}
-                        className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                        className="w-full h-full object-contain transition-transform duration-500 hover:scale-105"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center font-semibold text-gray-400">
@@ -116,7 +129,7 @@ export default function Products() {
                       </span>
                     )}
                     <h4 className="text-base font-extrabold text-[#1c1917] line-clamp-1">{prod.title}</h4>
-                    <p className="text-xs text-[#57534e] leading-relaxed font-medium line-clamp-3">{stripHtml(prod.description)}</p>
+                    <p className="text-xs text-[#57534e] leading-relaxed font-medium line-clamp-3">{prod.short_description || stripHtml(prod.description)}</p>
                   </div>
                 </div>
                 <div className="p-5 pt-0 mt-auto flex gap-3">
@@ -127,7 +140,7 @@ export default function Products() {
                     Enquiry
                   </button>
                   <a
-                    href={`/products/${prod.slug}`}
+                    href={getProductHref(prod)}
                     className="flex-1 py-2.5 px-3 bg-[#1c1917] hover:bg-black text-white text-[10px] font-bold uppercase tracking-wider rounded-xl text-center transition-colors"
                   >
                     View Details
@@ -168,6 +181,11 @@ export default function Products() {
                 </div>
               ) : (
                 <form onSubmit={handleEnquirySubmit} className="space-y-4">
+                  {submitError && (
+                    <div className="p-3 bg-rose-50 border border-rose-200 text-rose-600 rounded-xl text-xs">
+                      {submitError}
+                    </div>
+                  )}
                   <div className="bg-gray-50 p-3 rounded-xl mb-4 border border-gray-100">
                     <p className="text-xs text-gray-500 uppercase font-bold tracking-wider mb-1">Enquiring about</p>
                     <p className="text-sm font-semibold text-gray-900 line-clamp-1">{enquiryProduct?.title}</p>

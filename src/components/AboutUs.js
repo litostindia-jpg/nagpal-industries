@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import WhyChooseUs from "./WhyChooseUs";
+import FaqSection from "./FaqSection";
 
 export default function AboutUs({ isDetailedPage = false, children }) {
   const [aboutData, setAboutData] = useState({
@@ -12,6 +13,7 @@ export default function AboutUs({ isDetailedPage = false, children }) {
     about_image: "",
     about_video: "",
     bg_about_section: "",
+    section_faqs: {},
   });
 
   const [whyChooseUs, setWhyChooseUs] = useState([]);
@@ -141,6 +143,7 @@ export default function AboutUs({ isDetailedPage = false, children }) {
             about_video: settingsData.about_video || "",
             bg_about_section: settingsData.bg_about_section || "",
             site_logo: settingsData.site_logo || "/logo.png",
+            section_faqs: settingsData.section_faqs || {},
           });
         }
 
@@ -406,11 +409,11 @@ export default function AboutUs({ isDetailedPage = false, children }) {
                   className="rounded-2xl border border-[#eaddc7]/40 bg-white overflow-hidden hover:shadow-lg hover:shadow-black/5 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
                 >
                   <div>
-                    <div className="h-48 w-full relative overflow-hidden bg-[#faf8f5] border-b border-[#eaddc7]/30">
+                    <div className="h-48 w-full relative overflow-hidden bg-white border-b border-[#eaddc7]/30 p-2">
                       <img
                         src={project.image}
                         alt={project.title}
-                        className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                        className="w-full h-full object-contain transition-transform duration-500 hover:scale-105"
                       />
                     </div>
                     <div className="p-5 space-y-2">
@@ -444,6 +447,11 @@ export default function AboutUs({ isDetailedPage = false, children }) {
     {isDetailedPage && (
       <WhyChooseUs />
     )}
+
+    <FaqSection
+      faqs={aboutData.section_faqs?.about}
+      heading="About Us - Frequently Asked Questions"
+    />
 
     </>
   );

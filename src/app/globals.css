@@ -29,3 +29,174 @@ body {
   color: var(--foreground);
   font-family: var(--font-outfit), sans-serif;
 }
+
+/* Render CKEditor HTML faithfully without extra spacing or stripped list/heading styles */
+.ckeditor-content {
+  color: #292524;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  word-break: break-word;
+}
+
+.ckeditor-content > :first-child {
+  margin-top: 0;
+}
+
+.ckeditor-content > :last-child {
+  margin-bottom: 0;
+}
+
+.ckeditor-content p {
+  margin: 0 0 0.65em 0;
+}
+
+.ckeditor-content p:empty {
+  display: none;
+}
+
+.ckeditor-content h1 {
+  font-size: 1.75em;
+  font-weight: 800;
+  line-height: 1.25;
+  margin: 0.85em 0 0.4em 0;
+  color: #1c1917;
+}
+
+.ckeditor-content h2 {
+  font-size: 1.45em;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0.8em 0 0.35em 0;
+  color: #1c1917;
+}
+
+.ckeditor-content h3 {
+  font-size: 1.2em;
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 0.7em 0 0.3em 0;
+  color: #1c1917;
+}
+
+.ckeditor-content h4,
+.ckeditor-content h5,
+.ckeditor-content h6 {
+  font-size: 1.05em;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0.6em 0 0.25em 0;
+  color: #1c1917;
+}
+
+.ckeditor-content ul {
+  list-style-type: disc;
+  list-style-position: outside;
+  padding-left: 1.5rem;
+  margin: 0.4em 0 0.75em 0;
+}
+
+.ckeditor-content ul ul {
+  list-style-type: circle;
+  margin: 0.25em 0;
+}
+
+.ckeditor-content ol {
+  list-style-type: decimal;
+  list-style-position: outside;
+  padding-left: 1.5rem;
+  margin: 0.4em 0 0.75em 0;
+}
+
+.ckeditor-content ol ol {
+  list-style-type: lower-alpha;
+  margin: 0.25em 0;
+}
+
+.ckeditor-content li {
+  display: list-item;
+  margin-bottom: 0.25em;
+}
+
+.ckeditor-content li > p {
+  margin: 0 0 0.25em 0;
+}
+
+.ckeditor-content strong,
+.ckeditor-content b {
+  font-weight: 700;
+}
+
+.ckeditor-content em,
+.ckeditor-content i {
+  font-style: italic;
+}
+
+.ckeditor-content u {
+  text-decoration: underline;
+}
+
+.ckeditor-content s,
+.ckeditor-content strike {
+  text-decoration: line-through;
+}
+
+.ckeditor-content sub {
+  vertical-align: sub;
+  font-size: smaller;
+}
+
+.ckeditor-content sup {
+  vertical-align: super;
+  font-size: smaller;
+}
+
+.ckeditor-content a {
+  color: #b8965a;
+  text-decoration: underline;
+}
+
+.ckeditor-content a:hover {
+  color: #8a7042;
+}
+
+.ckeditor-content blockquote {
+  border-left: 4px solid #b8965a;
+  background: #faf8f5;
+  padding: 0.6em 1em;
+  margin: 0.75em 0;
+  font-style: italic;
+  color: #57534e;
+}
+
+.ckeditor-content hr {
+  border: 0;
+  border-top: 1px solid #eaddc7;
+  margin: 1em 0;
+}
+
+.ckeditor-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75em 0;
+}
+
+.ckeditor-content th,
+.ckeditor-content td {
+  border: 1px solid #eaddc7;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.ckeditor-content th {
+  background-color: #faf8f5;
+  font-weight: 700;
+  color: #1c1917;
+}
+
+.ckeditor-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+  margin: 0.5em 0;
+}

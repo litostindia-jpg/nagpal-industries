@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { getProductHref } from "../lib/slugify";
 
 export default function Header() {
   const [logoExists, setLogoExists] = useState(true);
@@ -144,7 +145,7 @@ export default function Header() {
                     {categories.map(cat => (
                       <a 
                         key={cat.id} 
-                        href={`/products?category=${cat.slug}`} 
+                        href={`/${cat.slug}`} 
                         onMouseEnter={() => setActiveHoverCategory(cat.slug)}
                         className={`block px-4 py-2.5 text-[13px] capitalize rounded-lg transition-all flex items-center justify-between ${activeHoverCategory === cat.slug ? "bg-white text-[#b8965a] font-bold shadow-sm" : "text-zinc-600 font-medium hover:bg-white/50"}`}
                       >
@@ -161,7 +162,7 @@ export default function Header() {
                         <span className="w-2 h-2 rounded-full bg-[#b8965a]"></span>
                         {activeHoverCategory === "all" ? "Featured Products" : categories.find(c => c.slug === activeHoverCategory)?.name}
                       </h4>
-                      <a href={activeHoverCategory === "all" ? "/products" : `/products?category=${activeHoverCategory}`} className="text-[11px] font-bold text-[#b8965a] uppercase tracking-wider hover:underline flex items-center gap-1 bg-[#faf8f5] px-3 py-1.5 rounded-full">
+                      <a href={activeHoverCategory === "all" ? "/products" : `/${activeHoverCategory}`} className="text-[11px] font-bold text-[#b8965a] uppercase tracking-wider hover:underline flex items-center gap-1 bg-[#faf8f5] px-3 py-1.5 rounded-full">
                         View All <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" /></svg>
                       </a>
                     </div>
@@ -170,7 +171,7 @@ export default function Header() {
                       {(activeHoverCategory === "all" ? products : products.filter(p => p.category?.slug === activeHoverCategory))
                         .slice(0, 16)
                         .map(prod => (
-                          <a key={prod.id} href={`/products/${prod.slug}`} className="group py-2 transition-colors">
+                          <a key={prod.id} href={getProductHref(prod)} className="group py-2 transition-colors">
                             <span className="text-[13px] font-bold text-[#1c1917] group-hover:text-[#b8965a] transition-colors line-clamp-1">
                               {prod.title}
                             </span>
@@ -301,7 +302,7 @@ export default function Header() {
               {categories.map((cat) => (
                 <a
                   key={cat.id}
-                  href={`/products?category=${cat.slug}`}
+                  href={`/${cat.slug}`}
                   className="text-xs font-bold text-stone-500 hover:text-[#b8965a] transition-all capitalize"
                 >
                   {cat.name}
