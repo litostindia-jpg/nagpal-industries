@@ -142,6 +142,7 @@ export default function AdminSettings() {
   const [googleMapIframe, setGoogleMapIframe] = useState("");
   const [contactEmails, setContactEmails] = useState([""]);
   const [contactPhones, setContactPhones] = useState([""]);
+  const [googleTagId, setGoogleTagId] = useState("");
   const [seoMetaTitle, setSeoMetaTitle] = useState("");
   const [seoMetaDescription, setSeoMetaDescription] = useState("");
   const [seoFocusKeywords, setSeoFocusKeywords] = useState("");
@@ -246,6 +247,7 @@ export default function AdminSettings() {
         setSeoMetaDescription(data.seo_meta_description || "");
         setSeoFocusKeywords(data.seo_focus_keywords || "");
         const loadedPagesSeo = data.pages_seo && typeof data.pages_seo === "object" ? { ...data.pages_seo } : {};
+        setGoogleTagId(loadedPagesSeo.google_tag_id || "");
         if (!loadedPagesSeo.home) {
           loadedPagesSeo.home = {
             ...EMPTY_SEO_FIELDS,
@@ -354,7 +356,7 @@ export default function AdminSettings() {
       formData.append("seo_meta_title", syncedMetaTitle);
       formData.append("seo_meta_description", syncedMetaDesc);
       formData.append("seo_focus_keywords", syncedKeywords);
-      formData.append("pages_seo", JSON.stringify(pagesSeo));
+      formData.append("pages_seo", JSON.stringify({ ...pagesSeo, google_tag_id: googleTagId.trim() }));
       formData.append("section_faqs", JSON.stringify(sectionFaqs));
       formData.append("robots_txt", robotsTxt || "");
       formData.append("google_site_verification", googleSiteVerification || "");
@@ -1189,17 +1191,31 @@ export default function AdminSettings() {
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-2">
-                      Google Site Verification Code
-                    </label>
-                    <input
-                      type="text"
-                      value={googleSiteVerification}
-                      onChange={(e) => setGoogleSiteVerification(e.target.value)}
-                      placeholder="r7nKpc_Q9Yx1hiB04pS5VXtRxJb6wNi9Xk1FAQF5X5Q"
-                      className="w-full text-xs font-mono text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 focus:outline-none focus:border-[#b8965a] transition-all"
-                    />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-2">
+                        Google Site Verification Code
+                      </label>
+                      <input
+                        type="text"
+                        value={googleSiteVerification}
+                        onChange={(e) => setGoogleSiteVerification(e.target.value)}
+                        placeholder="r7nKpc_Q9Yx1hiB04pS5VXtRxJb6wNi9Xk1FAQF5X5Q"
+                        className="w-full text-xs font-mono text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 focus:outline-none focus:border-[#b8965a] transition-all"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-[#57534e] font-bold uppercase tracking-wide mb-2">
+                        Google Tag / Analytics ID (G- or GTM-)
+                      </label>
+                      <input
+                        type="text"
+                        value={googleTagId}
+                        onChange={(e) => setGoogleTagId(e.target.value)}
+                        placeholder="G-XXXXXXXXXX or GTM-XXXXXXX"
+                        className="w-full text-xs font-mono text-[#1c1917] bg-[#faf8f5] border border-[#eaddc7] rounded-xl px-4 py-3 focus:outline-none focus:border-[#b8965a] transition-all"
+                      />
+                    </div>
                   </div>
 
                   <div>
