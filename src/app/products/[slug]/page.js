@@ -12,8 +12,8 @@ export default async function LegacyProductDetailPage({ params }) {
     });
     if (res.ok) {
       const product = await res.json();
-      if (product?.category?.slug) {
-        redirect(`/${encodeURIComponent(product.category.slug)}/${encodeURIComponent(product.slug)}`);
+      if (product?.slug) {
+        redirect(`/${encodeURIComponent(product.slug)}`);
       }
     }
   } catch (err) {

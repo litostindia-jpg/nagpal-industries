@@ -129,43 +129,40 @@ export default function BlogDetail() {
     <div className="min-h-screen bg-[#faf8f5] text-[#1c1917] flex flex-col font-sans selection:bg-[#b8965a] selection:text-white">
       <Header />
 
-      {/* Compact Blog Header */}
-      <div className="pt-24 lg:pt-28 pb-6 bg-white border-b border-[#eaddc7]/30">
-        <div className="max-w-7xl mx-auto px-6 space-y-3">
-          {blog.category && (
-            <span className="text-[10px] font-bold uppercase tracking-widest text-[#b8965a] bg-[#b8965a]/10 px-3 py-1 rounded-full inline-block">
-              {blog.category.name}
-            </span>
-          )}
-          <h1 className="text-2xl md:text-3xl font-extrabold leading-snug text-[#1c1917] tracking-tight max-w-4xl">
-            {blog.title}
-          </h1>
-          <div className="flex items-center gap-3 text-xs font-medium text-zinc-500">
-            <div className="flex items-center gap-1.5">
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-              {new Date(blog.created_at).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
-            </div>
-            <div className="w-1 h-1 rounded-full bg-zinc-300"></div>
-            <div>Nagpal Industries</div>
-          </div>
-        </div>
-      </div>
-
-      <main className="flex-1 py-10 lg:py-12">
+      <main className="flex-1 pt-28 lg:pt-32 pb-12">
         <div className="max-w-7xl mx-auto px-6">
           <div className="flex flex-col lg:flex-row gap-10 items-start">
 
-            {/* Left Column: Featured Image + Content + FAQs */}
-            <div className="w-full lg:w-[65%] space-y-8">
+            {/* Left Column: Featured Image + Heading + Content + FAQs */}
+            <div className="w-full lg:w-[65%] space-y-6">
               {blog.image && (
                 <div className="rounded-3xl overflow-hidden shadow-sm border border-[#eaddc7]/40 bg-white p-2">
                   <img
                     src={resolveImageUrl(blog.image)}
                     alt={blog.title}
-                    className="w-full max-h-[460px] object-contain mx-auto"
+                    className="w-full h-auto object-contain mx-auto rounded-2xl"
                   />
                 </div>
               )}
+
+              <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-[#eaddc7]/40 space-y-3">
+                {blog.category && (
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#b8965a] bg-[#b8965a]/10 px-3 py-1 rounded-full inline-block">
+                    {blog.category.name}
+                  </span>
+                )}
+                <h1 className="text-xl md:text-2xl lg:text-3xl font-extrabold leading-snug text-[#1c1917] tracking-tight">
+                  {blog.title}
+                </h1>
+                <div className="flex items-center gap-3 text-xs font-medium text-zinc-500 pt-1">
+                  <div className="flex items-center gap-1.5">
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                    {new Date(blog.created_at).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
+                  </div>
+                  <div className="w-1 h-1 rounded-full bg-zinc-300"></div>
+                  <div>Nagpal Industries</div>
+                </div>
+              </div>
 
               <div
                 className="ckeditor-content bg-white p-6 md:p-10 rounded-3xl shadow-sm border border-[#eaddc7]/30 overflow-hidden"
@@ -283,12 +280,12 @@ export default function BlogDetail() {
                         href={`/blogs/${rel.slug}`}
                         className="flex items-center gap-3.5 group"
                       >
-                        <div className="h-16 w-20 rounded-xl overflow-hidden bg-[#faf8f5] border border-[#eaddc7]/40 shrink-0">
+                        <div className="h-16 w-20 rounded-xl overflow-hidden bg-white p-1 border border-[#eaddc7]/40 shrink-0">
                           {rel.image ? (
                             <img
                               src={resolveImageUrl(rel.image)}
                               alt={rel.title}
-                              className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              className="h-full w-full object-contain group-hover:scale-105 transition-transform duration-300"
                             />
                           ) : (
                             <div className="h-full w-full flex items-center justify-center text-[10px] font-bold text-zinc-400">

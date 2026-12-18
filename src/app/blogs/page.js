@@ -55,19 +55,19 @@ export default async function BlogsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {blogs.map(blog => (
                 <article key={blog.id} className="bg-white rounded-3xl overflow-hidden shadow-lg shadow-black/5 hover:shadow-xl hover:shadow-[#b8965a]/10 transition-all border border-[#eaddc7]/30 group">
-                  <div className="aspect-video bg-zinc-100 overflow-hidden relative">
+                  <div className="h-56 bg-white border-b border-[#eaddc7]/30 overflow-hidden relative p-2">
                     {blog.image ? (
-                      <img src={`${apiBaseUrl.replace('/api', '')}${blog.image}`} alt={blog.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                      <img src={`${apiBaseUrl.replace('/api', '')}${blog.image}`} alt={blog.title} className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-700" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-zinc-300 font-bold">No Image</div>
                     )}
-                    {blog.category && (
-                      <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm text-[#b8965a] text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full shadow-md">
-                        {blog.category.name}
-                      </div>
-                    )}
                   </div>
                   <div className="p-6 md:p-8 space-y-4">
+                    {blog.category && (
+                      <span className="inline-block bg-[#b8965a]/10 border border-[#b8965a]/15 text-[#b8965a] text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full">
+                        {blog.category.name}
+                      </span>
+                    )}
                     <h3 className="text-xl font-bold leading-tight group-hover:text-[#b8965a] transition-colors">{blog.title}</h3>
                     <div 
                       className="text-sm text-zinc-500 line-clamp-3 leading-relaxed"

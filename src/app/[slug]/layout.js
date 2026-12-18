@@ -1,41 +1,54 @@
 import { getRequestSiteOrigin, buildEntityMetadata } from "../../lib/seoMetadata";
+import { fetchRootSlugEntity } from "../../lib/rootEntity";
 
 export async function generateMetadata({ params }) {
   const resolvedParams = await params;
   const slug = resolvedParams?.slug;
   const origin = await getRequestSiteOrigin();
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
+  const path = `/${encodeURIComponent(slug || "")}`;
 
   try {
-    const res = await fetch(`${apiBaseUrl}/categories?slug=${encodeURIComponent(slug)}`, {
-      cache: "no-store",
-    });
-    if (res.ok) {
-      const category = await res.json();
+    const { type, data } = await fetchRootSlugEntity(slug);
+
+    if (type === "category" && data) {
       const firstImg =
-        (Array.isArray(category.images) && category.images[0]) || category.image || "/logo.png";
+        (Array.isArray(data.images) && data.images[0]) || data.image || "/logo.png";
       return buildEntityMetadata({
-        entity: category,
-        fallbackTitle: category.title || `${category.name} | Nagpal Natraj`,
-        fallbackDescription: `Explore ${category.name} machinery at Nagpal Natraj.`,
+        entity: data,
+        fallbackTitle: data.title || `${data.name} | Nagpal Natraj`,
+        fallbackDescription: `Explore ${data.name} machinery at Nagpal Natraj.`,
         fallbackImage: firstImg,
-        path: `/${encodeURIComponent(slug)}`,
+        path,
+        origin,
+      });
+    }
+
+    if (type === "product" && data) {
+      const firstImg =
+        (Array.isArray(data.images) && data.images[0]) || "/logo.png";
+      return buildEntityMetadata({
+        entity: data,
+        fallbackTitle: `${data.title} - Nagpal Natraj`,
+        fallbackDescription:
+          data.short_description || `Check out the ${data.title} at Nagpal Natraj.`,
+        fallbackImage: firstImg,
+        path: `/${encodeURIComponent(data.slug || slug)}`,
         origin,
       });
     }
   } catch (err) {
-    console.error("Category root metadata fetch error:", err);
+    console.error("Root slug metadata fetch error:", err);
   }
 
   return buildEntityMetadata({
     entity: null,
-    fallbackTitle: "Category | Nagpal Natraj",
-    fallbackDescription: "Explore machinery categories at Nagpal Natraj.",
-    path: `/${encodeURIComponent(slug || "")}`,
+    fallbackTitle: "Nagpal Natraj",
+    fallbackDescription: "Industrial corrugation machinery by Nagpal Natraj.",
+    path,
     origin,
   });
 }
 
-export default function RootCategoryLayout({ children }) {
+export default function RootSlugLayout({ children }) {
   return <>{children}</>;
 }

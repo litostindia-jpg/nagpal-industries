@@ -1,40 +1,36 @@
 import { notFound } from "next/navigation";
 import ProductsCatalogClient from "../../components/ProductsCatalogClient";
+import ProductDetailClient from "../../components/ProductDetailClient";
 import { cleanSchemaMarkup } from "../../lib/categorySeo";
+import { fetchRootSlugEntity } from "../../lib/rootEntity";
 
-export default async function RootCategoryPage({ params }) {
+export default async function RootEntityPage({ params }) {
   const resolvedParams = await params;
   const slug = resolvedParams?.slug;
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
 
-  let category = null;
-  try {
-    const res = await fetch(`${apiBaseUrl}/categories?slug=${encodeURIComponent(slug)}`, {
-      cache: "no-store",
-    });
-    if (res.ok) {
-      category = await res.json();
-    }
-  } catch (err) {
-    console.error("Category root fetch error:", err);
-  }
+  const { type, data } = await fetchRootSlugEntity(slug);
 
-  if (!category) {
+  if (!type || !data) {
     notFound();
   }
 
-  const schemaJson = cleanSchemaMarkup(category?.schema_markup);
+  const schemaJson = cleanSchemaMarkup(data?.schema_markup);
+  const schemaId = type === "category" ? "category-schema-jsonld" : "product-schema-jsonld";
 
   return (
     <>
       {schemaJson && (
         <script
-          id="category-schema-jsonld"
+          id={schemaId}
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: schemaJson }}
         />
       )}
-      <ProductsCatalogClient initialCategorySlug={slug} />
+      {type === "category" ? (
+        <ProductsCatalogClient initialCategorySlug={slug} />
+      ) : (
+        <ProductDetailClient initialProductSlug={data.slug || slug} />
+      )}
     </>
   );
 }

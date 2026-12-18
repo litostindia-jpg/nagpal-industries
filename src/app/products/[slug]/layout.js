@@ -26,9 +26,7 @@ export async function generateMetadata({ params }) {
   if (product) {
     const firstImg =
       (Array.isArray(product.images) && product.images[0]) || "/logo.png";
-    const path = product.category?.slug
-      ? `/${encodeURIComponent(product.category.slug)}/${encodeURIComponent(product.slug)}`
-      : `/products/${encodeURIComponent(slug)}`;
+    const path = `/${encodeURIComponent(product.slug || slug)}`;
 
     return buildEntityMetadata({
       entity: product,

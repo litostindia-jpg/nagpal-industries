@@ -27,14 +27,13 @@ export async function generateMetadata({ params }) {
   if (product) {
     const firstImg =
       (Array.isArray(product.images) && product.images[0]) || "/logo.png";
-    const resolvedCatSlug = product.category?.slug || catSlug;
     return buildEntityMetadata({
       entity: product,
       fallbackTitle: `${product.title} - Nagpal Natraj`,
       fallbackDescription:
         product.short_description || `Check out the ${product.title} at Nagpal Natraj.`,
       fallbackImage: firstImg,
-      path: `/${encodeURIComponent(resolvedCatSlug)}/${encodeURIComponent(product.slug)}`,
+      path: `/${encodeURIComponent(product.slug)}`,
       origin,
     });
   }
@@ -43,7 +42,7 @@ export async function generateMetadata({ params }) {
     entity: null,
     fallbackTitle: "Product | Nagpal Natraj",
     fallbackDescription: "Industrial corrugation machinery by Nagpal Natraj.",
-    path: `/${encodeURIComponent(catSlug || "")}/${encodeURIComponent(productSlug || "")}`,
+    path: `/${encodeURIComponent(productSlug || catSlug || "")}`,
     origin,
   });
 }
